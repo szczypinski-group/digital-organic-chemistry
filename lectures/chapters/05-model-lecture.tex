@@ -130,17 +130,6 @@ What might the model need to know about a chiral catalyst?
 A SMILES string identifies connectivity, but it does not explicitly state the steric environment around the catalytic pocket.
 A single optimised geometry provides three-dimensional information, but a flexible catalyst is an ensemble rather than one frozen structure.
 
-\solution{4.8cm}{%
-  \textbf{Possible catalyst information}
-  \begin{itemize}
-    \item electronic descriptors: charges, orbital energies, electrostatic properties;
-    \item steric descriptors: buried volume, Sterimol-type dimensions, spatial occupancy;
-    \item conformational descriptors: minima, maxima, ranges, or population-weighted values across an ensemble;
-    \item connectivity representations: fingerprints or graph-derived features;
-    \item experimental context: substrate identities, solvent, temperature, concentration, and other conditions.
-  \end{itemize}
-}
-
 Representation, response, and model are separate choices.
 A sophisticated algorithm cannot recover information that was never encoded.
 Conversely, an expensive descriptor is not automatically useful simply because it required a quantum-chemical calculation.
@@ -168,275 +157,84 @@ A flexible nonlinear model may capture relationships that a small linear equatio
 That can improve prediction, but it can also make the learned relationship more difficult to inspect.
 The correct choice depends on the purpose of the model.
 
-\solution{3.8cm}{%
+\solution{5cm}{%
   \textbf{Model A} has the lower test error but is difficult to interpret.\
   \textbf{Model B} predicts slightly less accurately but uses a small number of physically motivated descriptors.\\[0.6em]
   Which is preferable for catalyst ranking? Which is preferable for proposing a mechanistic experiment? Explain why the answer can differ.
 }
-
-% Suggested timing: 31--38 min
-\section{How do we test the claim?}
-
-A model fitted to every available observation can always be described retrospectively.
-The scientific question is whether it predicts data that did not determine its parameters.
-We therefore separate model development from final testing.
-
-A random row split is useful when the future use resembles another random row from the same population.
-It is much weaker when rows share the same catalysts and substrates in new combinations.
-If the intended claim concerns a new catalyst scaffold, a complete catalyst family should be held out.
-If it concerns a new substrate class, the relevant substrate family should be held out.
-
-\solution{5.0cm}{%
-  \textbf{Draw two validation schemes for a catalyst--substrate matrix.}\\[0.5em]
-  \begin{enumerate}
-    \item Randomly colour individual cells as training or test reactions.
-    \item Hold out an entire row or column corresponding to one catalyst or substrate family.
-  \end{enumerate}
-  Which scheme tests a claim about unseen experiments? Which tests a stronger claim about unseen chemistry?
-}
-
-Training data determine model parameters.
-Validation data support choices made during development, such as descriptor selection or hyperparameters.
-A test set should be reserved for the final claim.
-Repeatedly inspecting the test set while changing the model quietly turns it into another validation set.
-
-Metrics compress model performance into a number, but plots retain chemical structure.
-A parity plot can reveal systematic underprediction at high selectivity.
-Residuals can reveal that one substrate family is consistently mis-modelled.
-A mean absolute error can hide both patterns.
-
-\solution{4.0cm}{%
-  \textbf{On a parity plot, annotate:}
-  \begin{itemize}
-    \item the ideal $y=\hat{y}$ line;
-    \item random scatter;
-    \item a biased substrate family;
-    \item a high-selectivity region containing no training examples.
-  \end{itemize}
-}
-
-A sensible baseline is also needed.
-If a model does not outperform predicting the training-set mean, a simple family average, or a chemically obvious heuristic, its apparent sophistication has not produced a useful relationship.
-
-% Suggested timing: 38--53 min
-\section{A complete modelling project: predicting catalyst selectivity}
+\section{Predicting catalyst selectivity}
 
 Zahrt and co-workers provide a useful example because the study connects every stage of the workflow: candidate definition, molecular representation, training-set design, experimental measurement, model fitting, external testing, prediction, and prospective validation.\mcite{Zahrt2019}
 
+They calculated conformer-aware average steric occupancy descriptors and selected a representative "universal training set" from the resulting catalyst space.
+The training set was therefore designed to cover the wider chemical space rather than assembled only from familiar catalysts, allowing for subsequent interpolation within the representation.
+
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=\textwidth,height=0.66\textheight,keepaspectratio]{figures/chapter05-build/02-zahrt-complete-workflow-fig1.pdf}
-  \caption{The complete chemoinformatics-guided catalyst workflow: define a virtual catalyst library, calculate descriptors, select a representative subset, measure it, fit the model, and search for improved catalysts. Reproduced from Zahrt \textit{et al.}, \textit{Science} (2019), Fig.~1.}
-  \label{fig5-zahrt-workflow}
+  \includegraphics[width=\textwidth]{figures/CH5-denmark.png}
+  \caption{Summary of the cheminformatics workflow from \textit{Zahrt et al.}. \textbf{A.} Generation of a large virtual library of catalyst candidates. \textbf{B.} Calculation of descriptors. \textbf{C.} Selection of a training set. \textbf{D.} Acquisition of experimental selectivity data. \textbf{E.} Validation of training on low- and moderately-selective reactions to predict high selectivity reactions.}
+  \label{fig5:denmark-summary}
 \end{figure}
-
-\solution{4.6cm}{%
-  \textbf{Build the workflow on the figure one panel at a time.}
-  \begin{itemize}
-    \item Number the panels as domain, representation, sampling, experiment, model, prediction, and prospective test.
-    \item Put a star beside the first panel that uses measured selectivity.
-    \item Draw a box around the stages that can be completed before any catalyst is synthesised.
-    \item Write the chemical claim tested by the final experiment.
-  \end{itemize}
-}
-
-\subsection{Define the catalyst domain}
 
 The authors did not begin from a short list of familiar catalysts.
 They generated a virtual library of 403 synthetically feasible chiral phosphoric-acid catalysts across two related scaffolds.
 The purpose of the virtual library was not to claim that every structure would be equally easy to make.
 It was to define a candidate domain before experimental selection.
 
-\solution{2.8cm}{%
+\solution{3cm}{%
   \textbf{Question before revealing the workflow:} If only a small number of catalysts can be tested, should they be selected at random, selected from familiar examples, or selected to cover the calculated catalyst space?
 }
-
-\subsection{Represent the catalyst as an ensemble}
 
 The catalysts were represented using rapidly calculated, conformer-aware descriptors.
 The average steric occupancy representation retains three-dimensional information from the catalyst conformational ensemble rather than treating a single minimum-energy geometry as the whole molecule.
 This matters because different accessible conformers can present different steric environments to the reacting substrates.
-
 The descriptor calculation maps each candidate catalyst to a point in a common property space.
 That makes a representative selection possible before selectivity has been measured.
 
-\subsection{Choose a universal training set}
 
 A representative 24-catalyst universal training set was selected from the virtual catalyst space.
 It was called ``universal'' because the selection used catalyst properties rather than the outcome of one particular reaction.
-This is the connection to Chapter~4: representative selection covers a chosen representation without yet knowing the response.
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=\textwidth,height=0.70\textheight,keepaspectratio]{figures/chapter05-build/03-zahrt-universal-training-set-fig4.pdf}
+  \includegraphics[width=\textwidth]{figures/chapter05-build/03-zahrt-universal-training-set-fig4.png}
   \caption{The selected phosphoric-acid catalyst training set and its measured selectivity across the training reactions. The figure makes the transition from descriptor-space coverage to experimental response visible. Reproduced from Zahrt \textit{et al.}, \textit{Science} (2019), Fig.~4.}
   \label{fig5-zahrt-uts}
 \end{figure}
-
-\solution{3.8cm}{%
-  \textbf{Annotate the existing catalyst-space figure.}
-  \begin{itemize}
-    \item circle the 24 training catalysts;
-    \item mark a candidate surrounded by training examples;
-    \item mark a candidate in a poorly covered region;
-    \item state which prediction is more clearly interpolative in this representation.
-  \end{itemize}
-}
-
-\subsection{Collect the experimental responses}
 
 The study examined 43 catalysts in total: the 24 training catalysts and 19 external catalysts.
 Each catalyst was tested across 25 products formed from pairwise combinations of imines and thiols.
 Duplicate measurements gave 2150 experiments in total.
 The repeated catalyst--substrate matrix allowed the model to learn from systematic variation rather than from unrelated reaction records.
 
-At this point, the abstract symbols acquire chemical meaning:
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/CH5-denmark2.png}
+  \caption{Experimental workflow to measure average selectivity for each of the 43 catalysts in the "universal training set". All substrate combinations were tested against the same set of catalysts.}
+  \label{fig5:denmark-exp}
+\end{figure}
 
 \solution{4.0cm}{%
   \begin{equation}\begin{aligned}
-    \text{one row} & = \text{one catalyst--imine--thiol combination},\\
     \mathbf{X} & = \text{catalyst and substrate descriptors},\\
     y & = \Delta\Delta G^{\ddagger}\text{ derived from selectivity},\\
     f(\mathbf{X}) & = \text{the fitted structure--selectivity relationship}.
   \end{aligned}\end{equation}
 }
 
-\subsection{Test several kinds of novelty}
-
-The authors did not rely on one random split.
-They tested new substrate combinations, external catalysts, and combinations in which both catalyst and product were outside the corresponding training combinations.
+The authors tested new substrate combinations, external catalysts, and combinations in which both catalyst and product were outside the corresponding training combinations.
 Those tests are chemically different even when they contain similar numbers of rows.
-
 The model also predicted reactions with selectivities higher than those used for training.
-This is response-range extrapolation.
-It should not be confused with extrapolation to an unrepresented catalyst family.
 A predicted response can lie beyond the observed $y$ range while the catalyst remains in a well-covered region of descriptor space.
-Conversely, a response can fall inside the training range for a chemically remote catalyst.
-
-\solution{3.8cm}{%
-  \textbf{Classify each proposed prediction.}
-  \begin{enumerate}
-    \item familiar catalyst region, but selectivity above the observed training range;
-    \item unfamiliar catalyst scaffold, but selectivity inside the observed range;
-    \item new catalyst--substrate combination assembled from familiar components.
-  \end{enumerate}
-  Which involves response extrapolation? Which involves representation or component extrapolation?
-}
-
-\subsection{Close the loop with experiment}
 
 After validation, the model was used to search the larger virtual library and identify promising catalysts.
 The predicted catalysts were then synthesised and tested.
-This prospective experiment is the part that converts a modelling exercise into a catalyst-discovery workflow.
-
-Return to Figs.~\ref{fig5-zahrt-workflow} and \ref{fig5-zahrt-uts}. The first is the project architecture; the second shows what the selected training catalysts actually did. The workflow is only coherent if the sampling decision, experimental matrix, validation claim, and prospective test refer to the same chemical domain.
-
-\solution{5.2cm}{%
-  \textbf{Complete the evidence chain across the two Zahrt figures.}
-  \begin{itemize}
-    \item On Fig.~\ref{fig5-zahrt-workflow}, write the modelling decision above each panel.
-    \item On Fig.~\ref{fig5-zahrt-uts}, circle the 24 training catalysts and mark where the response first becomes visible.
-    \item Mark one catalyst prediction that is interpolative in descriptor space and one that would be less well supported.
-    \item Finish the sentence: ``The prospective experiment is stronger than another random test row because \ldots''
-  \end{itemize}
-}
+\keypoint{This prospective experiment is the part that converts a modelling exercise into a catalyst-discovery workflow.}
 
 \begin{conceptbox}
   \keypoint{The model is credible because the whole workflow is aligned.}
   The candidate domain is explicit, the training catalysts cover a chosen representation, the response is measured systematically, novelty is tested in several ways, and the final prediction is checked experimentally.
 \end{conceptbox}
-
-% Suggested timing: 53--58 min
-\section{A contrasting model: nonlinear prediction across catalyst families}
-
-Singh and co-workers assembled asymmetric-hydrogenation data spanning five families of chiral catalysts and represented catalysts and substrates using quantum-derived descriptors.\mcite{Singh2020}
-Random-forest models captured nonlinear relationships that would be difficult to express with a small linear equation.
-The case is useful because it separates three ideas that are often bundled together: descriptor sophistication, algorithm flexibility, and chemical generalisation.
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=\textwidth,height=0.70\textheight,keepaspectratio]{figures/chapter05-build/04-singh-catalyst-substrate-domain-fig1.pdf}
-  \caption{Catalyst and substrate families used to construct a unified asymmetric-hydrogenation model, together with representative molecular descriptors. Reproduced from Singh \textit{et al.}, \textit{PNAS} (2020), Fig.~1.}
-  \label{fig5-singh-domain}
-\end{figure}
-
-\solution{3.8cm}{%
-  \textbf{Define the domain before looking at performance.}
-  \begin{itemize}
-    \item Bracket each catalyst family and write how many chemically distinct families the model must join.
-    \item Circle the substrate features that can vary independently of catalyst identity.
-    \item Predict which held-out family would be the strongest test of transfer, and state why.
-  \end{itemize}
-}
-
-Performance decreased as the external test chemistry became more distinct from the catalyst families represented during training.
-Chemical novelty is therefore graded rather than binary.
-A catalyst can be unlike its nearest training examples in some descriptors but not others, and the relevant distance depends on whether those descriptors encode the chemistry controlling the response.
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=\textwidth,height=0.66\textheight,keepaspectratio]{figures/chapter05-build/05-singh-unified-random-forest-fig2.pdf}
-  \caption{Unified random-forest validation across catalyst--substrate subsets. Aggregate error and subgroup behaviour must be read together. Reproduced from Singh \textit{et al.}, \textit{PNAS} (2020), Fig.~2.}
-  \label{fig5-singh-rf}
-\end{figure}
-
-\solution{4.2cm}{%
-  \textbf{Read performance chemically, not only numerically.}
-  \begin{itemize}
-    \item Identify the subsets with the smallest and largest errors.
-    \item Mark where an overall RMSE would conceal family-dependent performance.
-    \item Write beside one subgroup whether it is interpolation, recombination of familiar components, or transfer to a new family.
-  \end{itemize}
-}
-
-The authors also used a decision tree to identify descriptor combinations associated with high predicted selectivity.
-Those branches generate chemical hypotheses about useful combinations of catalyst and substrate properties.
-They do not, by themselves, identify causal transition-state interactions.
-That distinction is the starting point for Chapter~6.
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=\textwidth,height=0.55\textheight,keepaspectratio]{figures/chapter05-build/06-singh-decision-tree-fig4.pdf}
-  \caption{Decision-tree analysis linking combinations of catalyst and substrate descriptors to promising selectivity regimes. The branches are predictive rules, not a mechanistic proof. Reproduced from Singh \textit{et al.}, \textit{PNAS} (2020), Fig.~4.}
-  \label{fig5-singh-tree}
-\end{figure}
-
-\solution{3.8cm}{%
-  \textbf{Turn one branch into a testable chemical hypothesis.}
-  \begin{itemize}
-    \item Trace one red path from the root to a high-selectivity leaf.
-    \item Translate each numerical split into a statement about catalyst or substrate structure.
-    \item Add one independent experiment that could test whether the highlighted descriptor is causal or merely correlated.
-  \end{itemize}
-}
-
-\solution{3.2cm}{%
-  \textbf{Compare the Zahrt and Singh workflows.}
-  \begin{itemize}
-    \item Where does deliberate chemical-space selection enter?
-    \item Which representations are conformer- or quantum-informed?
-    \item What kind of external chemistry is used for testing?
-    \item Which conclusions are predictive, and which would require independent mechanistic evidence?
-  \end{itemize}
-}
-
-% Suggested timing: 58--60 min
-\section{A modelling-project checklist}
-
-Before accepting a chemical modelling project, ask:
-
-\solution{5.0cm}{%
-  \begin{enumerate}
-    \item \textbf{Question:} What exact decision or scientific claim is the model intended to support?
-    \item \textbf{Domain:} Which catalyst, substrate, reagent, and condition families are included?
-    \item \textbf{Response:} What is measured, in which units, and with what uncertainty?
-    \item \textbf{Observations:} What does one row mean, and how were rows selected?
-    \item \textbf{Representation:} Which chemical information is visible to the model, and what is omitted?
-    \item \textbf{Model:} Is the complexity justified by the amount and structure of the data?
-    \item \textbf{Test:} Does the split reproduce the chemical novelty claimed for future use?
-    \item \textbf{Experiment:} Has a prospective prediction actually been tested?
-  \end{enumerate}
-}
 
 \section{Summary}
 
@@ -445,5 +243,4 @@ The dataset determines which chemistry the model can learn, while the representa
 Regression and classification should follow the chemical response and its distribution.
 Validation must reproduce the novelty implied by the scientific claim; an unseen row is not necessarily unseen chemistry.
 The Zahrt study shows how virtual-library design, conformer-aware descriptors, representative training-set selection, systematic experimentation, external testing, and prospective validation can form one coherent catalyst-discovery workflow.
-The Singh study shows both the value of flexible nonlinear models and the continuing limitation imposed by chemical distance from the training domain.
 Chapter~6 now asks the harder question: when a model makes a prediction or highlights a descriptor, what should we believe, and what chemistry can we learn from it?
